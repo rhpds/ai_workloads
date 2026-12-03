@@ -21,16 +21,27 @@
       ocp5_workload_ols_agentic_api_key must be set to a real API key (OpenAI key or MaaS token)
       when ocp5_workload_ols_enable_agentic is true.
 
+- name: Assert agentic provider is supported
+  ansible.builtin.assert:
+    that:
+      - ocp5_workload_ols_agentic_provider in ['openai', 'maas', 'maas-anthropic']
+    fail_msg: >-
+      ocp5_workload_ols_agentic_provider must be one of: openai, maas, maas-anthropic
+
 - name: Resolve effective agentic settings
   ansible.builtin.set_fact:
     _ocp5_workload_ols_agentic_effective_model: >-
       {{ ocp5_workload_ols_agentic_maas_model
-         if ocp5_workload_ols_agentic_provider == 'maas'
+         if ocp5_workload_ols_agentic_provider in ['maas', 'maas-anthropic']
          else ocp5_workload_ols_agentic_model }}
     _ocp5_workload_ols_agentic_effective_creds_secret: >-
-      {{ 'llm-creds-maas'
-         if ocp5_workload_ols_agentic_provider == 'maas'
-         else 'llm-creds-openai' }}
+      {{ {'maas': 'llm-creds-maas',
+          'maas-anthropic': 'llm-creds-maas-anthropic'}
+         [ocp5_workload_ols_agentic_provider] | default('llm-creds-openai') }}
+    _ocp5_workload_ols_agentic_secret_key: >-
+      {{ 'ANTHROPIC_API_KEY'
+         if ocp5_workload_ols_agentic_provider == 'maas-anthropic'
+         else 'OPENAI_API_KEY' }}
 
 - name: Wait for the agentic operator controller to be available
   kubernetes.core.k8s_info:
@@ -114,8 +125,10 @@
 
 # --------------------------------
 # LLM credentials — provider API key for the agentic component.
-# Secret name is provider-scoped (llm-creds-openai or llm-creds-maas).
-# Completely independent from the classic OLS credential secrets.
+# Secret name and key are provider-scoped (llm-creds-openai or
+# llm-creds-maas with OPENAI_API_KEY, llm-creds-maas-anthropic with
+# ANTHROPIC_API_KEY). Completely independent from the classic OLS
+# credential secrets.
 # --------------------------------
 
 - name: Create agentic LLM credentials secret
@@ -128,12 +141,18 @@
         name: "{{ _ocp5_workload_ols_agentic_effective_creds_secret }}"
         namespace: "{{ ocp5_workload_ols_namespace }}"
       type: Opaque
-      stringData:
-        OPENAI_API_KEY: "{{ ocp5_workload_ols_agentic_api_key }}"
+      # Ansible templates values but not mapping keys — build stringData
+      # as a Jinja dict so the key name follows the provider.
+      stringData: >-
+        {{ {_ocp5_workload_ols_agentic_secret_key: ocp5_workload_ols_agentic_api_key} }}
   no_log: true
 
-# MaaS is an OpenAI-compatible proxy: the documented LLMProvider url
-# override points the OpenAI provider type at the MaaS endpoint.
+# MaaS is an OpenAI-compatible proxy for the maas provider: the
+# documented LLMProvider url override points the OpenAI provider type
+# at the MaaS endpoint. The maas-anthropic provider instead uses the
+# native Anthropic API: the credentials secret must hold
+# ANTHROPIC_API_KEY and the url must not include a trailing /v1 (the
+# Anthropic client appends its own path), so it is stripped here.
 - name: Apply LLMProvider CR
   kubernetes.core.k8s:
     state: present
@@ -142,15 +161,19 @@
       kind: LLMProvider
       metadata:
         name: "{{ ocp5_workload_ols_agentic_provider }}"
-      spec:
-        type: OpenAI
-        openAI: >-
-          {{
-            {'url': ocp5_workload_ols_agentic_maas_url,
-             'credentialsSecret': {'name': _ocp5_workload_ols_agentic_effective_creds_secret}}
-            if ocp5_workload_ols_agentic_provider == 'maas'
-            else {'credentialsSecret': {'name': _ocp5_workload_ols_agentic_effective_creds_secret}}
-          }}
+      spec: >-
+        {{ {'type': 'Anthropic',
+            'anthropic': {
+              'url': ocp5_workload_ols_agentic_maas_url | regex_replace('/v1/?$', ''),
+              'credentialsSecret': {'name': _ocp5_workload_ols_agentic_effective_creds_secret}}}
+           if ocp5_workload_ols_agentic_provider == 'maas-anthropic'
+           else {'type': 'OpenAI',
+                 'openAI': {
+                   'url': ocp5_workload_ols_agentic_maas_url,
+                   'credentialsSecret': {'name': _ocp5_workload_ols_agentic_effective_creds_secret}}
+                 if ocp5_workload_ols_agentic_provider == 'maas'
+                 else {'credentialsSecret': {'name': _ocp5_workload_ols_agentic_effective_creds_secret}}}
+        }}
 
 - name: Apply Agent CR
   kubernetes.core.k8s:
@@ -261,7 +284,9 @@
       Agentic OpenShift Lightspeed deployed successfully:
         - Namespace: {{ ocp5_workload_ols_namespace }}
         - Provider: {{ ocp5_workload_ols_agentic_provider }}
-        - LLM endpoint: {{ ocp5_workload_ols_agentic_maas_url if ocp5_workload_ols_agentic_provider == 'maas' else 'https://api.openai.com' }}
+        - LLM endpoint: {{ ocp5_workload_ols_agentic_maas_url
+           if ocp5_workload_ols_agentic_provider in ['maas', 'maas-anthropic']
+           else 'https://api.openai.com' }}
         - Model: {{ _ocp5_workload_ols_agentic_effective_model }}
         - Alerts adapter: deployed via OLSConfig; filtering ships commented
           (uncomment "- critical" in the alerts-adapter-config ConfigMap to

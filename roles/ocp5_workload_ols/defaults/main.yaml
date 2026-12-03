@@ -154,10 +154,17 @@ ocp5_workload_ols_agentic_api_key: "changeme"
 # LLM model used by the agentic component (openai provider)
 ocp5_workload_ols_agentic_model: gpt-5.4
 
-# Backend for the agentic component: openai (direct API key) or maas
+# Backend for the agentic component:
+#   openai         — direct OpenAI API key
+#   maas           — Red Hat MaaS via the OpenAI-compatible API
+#   maas-anthropic — Red Hat MaaS via the native Anthropic API
+#                    (Bedrock Claude models). Reuses the maas settings
+#                    below; a trailing /v1 in the URL is stripped
+#                    because the Anthropic client builds its own path.
 ocp5_workload_ols_agentic_provider: openai
 
-# MaaS-specific agentic settings (used when ocp5_workload_ols_agentic_provider: maas)
+# MaaS-specific agentic settings (used when ocp5_workload_ols_agentic_provider
+# is maas or maas-anthropic)
 ocp5_workload_ols_agentic_maas_url: "https://maas-rhdp.apps.maas.redhatworkshops.io/v1"
 ocp5_workload_ols_agentic_maas_model: "claude-sonnet-4-6"
 

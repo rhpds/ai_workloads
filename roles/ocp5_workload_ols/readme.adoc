@@ -67,7 +67,7 @@ It consists of the following task files:
 
 * Set ocp5_workload_ols_enable_agentic: true to configure the agentic component on top of classic OLS. The agentic operator itself is always installed by the operator bundle; this flag adds the LLMProvider/Agent/ApprovalPolicy CRs, the agent RBAC and the alerts adapter configuration.
 * Provide ocp5_workload_ols_agentic_api_key. This is independent of classic OLS credentials.
-* ocp5_workload_ols_agentic_provider selects the LLM backend: maas (OpenAI-compatible MaaS endpoint, model claude-sonnet-4-6 by default) or openai (direct API key).
+* ocp5_workload_ols_agentic_provider selects the LLM backend: maas (OpenAI-compatible MaaS endpoint, model claude-sonnet-4-6 by default), maas-anthropic (MaaS through the native Anthropic API for Bedrock Claude models — credentials secret llm-creds-maas-anthropic with ANTHROPIC_API_KEY, LLMProvider type Anthropic, and the MaaS URL without its trailing /v1) or openai (direct API key).
 * The alerts adapter is enabled through the OLSConfig (spec.ols.deployment.alertsAdapter.configMapRef). Its allowedReceivers filter ships commented out in the alerts-adapter-config ConfigMap: uncommenting "- critical" makes the adapter process critical alerts and create AgenticRuns for autonomous investigation.
 * The OLSConfig also sets spec.ols.userDataCollection explicitly (feedback and transcript collection enabled).
 * Analysis and Execution stages require manual approval (ApprovalPolicy CR); Verification and Escalation run automatically.
