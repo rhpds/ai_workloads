@@ -37,6 +37,12 @@ ocp5_workload_ols_csv_nameprefix: lightspeed-operator
 ocp5_workload_ols_provider: maas
 
 ocp5_workload_ols_introspection_enabled: true
+
+# Tool-result inspection runs a guardrails classifier LLM call over tool
+# output. Set to false when the model cannot serve the classifier's
+# structured output — e.g. Bedrock Claude models via the MaaS
+# OpenAI-compatible route reject the forced tool choice it relies on.
+ocp5_workload_ols_tool_result_inspection_enabled: true
 ocp5_workload_ols_loglevel: DEBUG
 
 # --------------------------------
