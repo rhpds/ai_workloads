@@ -23,3 +23,9 @@ spec:
     defaultProvider: red_hat_openshift_ai
     logLevel: "{{ ocp4_workload_ols_loglevel }}"
     introspectionEnabled: {{ ocp4_workload_ols_introspection_enabled | bool }}
+    guardrails:
+      toolResultInspection:
+        enabled: {{ ocp4_workload_ols_tool_result_inspection_enabled | bool }}
+    userDataCollection:
+      feedbackDisabled: false
+      transcriptsDisabled: false

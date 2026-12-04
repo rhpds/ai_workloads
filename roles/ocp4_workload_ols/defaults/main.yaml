@@ -51,6 +51,12 @@ ocp4_workload_ai_platform: azure
 
 ocp4_workload_ols_introspection_enabled: true
 
+# Tool-result inspection runs a guardrails classifier LLM call over tool
+# output. Set to false when the model cannot serve the classifier's
+# structured output — e.g. Bedrock Claude models via the MaaS
+# OpenAI-compatible route reject the forced tool choice it relies on.
+ocp4_workload_ols_tool_result_inspection_enabled: true
+
 # --------------------------------
 # MaaS (ocp4_workload_ai_platform: maas)
 # --------------------------------
