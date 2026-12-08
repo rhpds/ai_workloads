@@ -35,3 +35,17 @@ spec:
         configMapRef:
           name: alerts-adapter-config
 {% endif %}
+{% if ocp5_workload_ols_enable_agentic | bool %}
+  agenticOLS:
+    # The sandbox pod's default spec ships with no ephemeral-storage
+    # request, leaving it BestEffort for storage: it is the first pod
+    # evicted when its own 2.8GB image pull tips a node into
+    # DiskPressure mid-run (observed live: container started, evicted
+    # four seconds later, AgenticRun fails SandboxFailed with no logs).
+    # A request reserves no disk - it only moves the sandbox out of the
+    # first-evicted class and gates scheduling on headroom.
+    agenticSandboxConfig:
+      resources:
+        requests:
+          ephemeral-storage: "{{ ocp5_workload_ols_agentic_sandbox_ephemeral_storage }}"
+{% endif %}
