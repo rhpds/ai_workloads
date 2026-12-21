@@ -68,16 +68,15 @@
   retries: 60
   delay: 10
 
-- name: Create OpenShift AI Dashboard Route
-  kubernetes.core.k8s:
-    state: present
-    template: rhods-dashboard-route.yaml.j2
-
+# RHOAI 3.6+ exposes the dashboard via the operator-managed GatewayConfig,
+# which creates the canonical 'data-science-gateway' route (host rh-ai.<domain>)
+# in openshift-ingress. Creating our own route produces a deprecated/retiring
+# address that the gateway redirects away from, so we just read the canonical one.
 - name: Get the OpenShift AI dashboard route
   kubernetes.core.k8s_info:
     api_version: route.openshift.io/v1
     kind: Route
-    name: rhods-dashboard
+    name: data-science-gateway
     namespace: openshift-ingress
   register: r_odh_dashboard_route
   until:
