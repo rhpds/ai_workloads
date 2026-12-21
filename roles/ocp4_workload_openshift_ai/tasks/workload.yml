@@ -43,29 +43,6 @@
     state: present
     src: files/jobset-operator.yaml
 
-- name: Get installed CSVs
-  kubernetes.core.k8s_info:
-    api_version: operators.coreos.com/v1alpha1
-    kind: ClusterServiceVersion
-    namespace: redhat-ods-operator
-  register: r_csvs
-
-- name: Initialize CSV variable
-  ansible.builtin.set_fact:
-    _ocp4_workload_openshift_ai_installed_operator_csv: ""
-
-- name: Find CSV for the rhods operator
-  ansible.builtin.set_fact:
-    _ocp4_workload_openshift_ai_installed_operator_csv: "{{ item.metadata.name }}"
-  loop: "{{ r_csvs.resources }}"
-  when: "'rhods-operator' in item.metadata.name"
-
-- name: Set Openshift AI Version 3 boolean
-  ansible.builtin.set_fact:
-    _ocp4_workload_openshift_ai_version_3: >-
-      {{ _ocp4_workload_openshift_ai_installed_operator_csv.startswith('rhods-operator.3.')
-      if _ocp4_workload_openshift_ai_installed_operator_csv else false }}
-
 - name: Create OpenShift AI Data Science Cluster
   when: ocp4_workload_openshift_ai_deploy_dsc | bool
   kubernetes.core.k8s:
@@ -78,7 +55,7 @@
 
 - name: Check if Data Science Cluster is ready
   kubernetes.core.k8s_info:
-    api_version: datasciencecluster.opendatahub.io/{{ 'v2' if _ocp4_workload_openshift_ai_version_3 else 'v1' }}
+    api_version: datasciencecluster.opendatahub.io/v2
     kind: DataScienceCluster
     name: default-dsc
   register: r_ds_cluster
@@ -92,7 +69,6 @@
   delay: 10
 
 - name: Create OpenShift AI Dashboard Route
-  when: _ocp4_workload_openshift_ai_version_3 | bool
   kubernetes.core.k8s:
     state: present
     template: rhods-dashboard-route.yaml.j2
@@ -102,7 +78,7 @@
     api_version: route.openshift.io/v1
     kind: Route
     name: rhods-dashboard
-    namespace: "{{ 'openshift-ingress' if _ocp4_workload_openshift_ai_version_3 else 'redhat-ods-applications' }}"
+    namespace: openshift-ingress
   register: r_odh_dashboard_route
   until:
   - r_odh_dashboard_route.resources is defined

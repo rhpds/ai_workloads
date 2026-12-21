@@ -17,14 +17,13 @@ ocp4_workload_openshift_ai_starting_csv: ""
 ocp4_workload_openshift_ai_deploy_dsc: true
 
 # Data Science Cluster Configuration
-# NOTE: RHOAI 3.x retired/deprecated several components:
+# This role targets RHOAI 3.x only. Retired/deprecated components have been
+# dropped in favour of their replacements:
 #   - datasciencepipelines -> aipipelines
 #   - modelmeshserving     -> kserve
 #   - trainingoperator     -> trainer
 #   - llamastackoperator   -> ogx
 #   - codeflare            -> removed (no replacement)
-# The retired/deprecated vars are only referenced by the legacy v1 (RHOAI 2.x)
-# DSC template branch, where they are guarded with sensible defaults.
 ocp4_workload_openshift_ai_dashboard: Managed
 ocp4_workload_openshift_ai_kserve: Removed
 ocp4_workload_openshift_ai_kueue: Removed
