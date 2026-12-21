@@ -151,6 +151,14 @@ ocp5_workload_ols_debug: false
 # spec.ols.deployment.alertsAdapter reference in the OLSConfig.
 ocp5_workload_ols_enable_agentic: false
 
+# Ephemeral-storage request for the agentic sandbox pod (see the
+# agenticOLS.agenticSandboxConfig block in the OLSConfig templates).
+# The default spec ships without one, which makes the sandbox pod
+# BestEffort for storage and the first victim when its 2.8GB image
+# pull tips a node into DiskPressure - the run then fails with
+# SandboxFailed and no captured logs. The request reserves no disk.
+ocp5_workload_ols_agentic_sandbox_ephemeral_storage: 4Gi
+
 # API key for the agentic component. Required when agentic is enabled.
 # Independent of classic OLS provider credentials. Catalogs that want
 # the same token as classic OpenAI can alias this to
